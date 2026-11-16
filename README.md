@@ -21,7 +21,89 @@ The device provides several applications through a custom touchscreen/physical-b
 
 ## System Architecture
 
-> **Status:** Under construction (need to draw it out on draw.io)
+```mermaid
+
+flowchart TB
+    MCU["Arduino Nano ESP32<br/>(ESP32-S3)"]
+
+    subgraph HW["Hardware Peripherals"]
+        TFT["ILI9341 TFT Display<br/>240 × 320"]
+        TOUCH["XPT2046<br/>Touch Controller"]
+        BTN["6 Push Buttons<br/>Analog Resistor Ladder"]
+        RTC["PCF8523<br/>Real-Time Clock"]
+        MP3["DF1201S<br/>MP3 Module"]
+        AUDIO["Headphone Output"]
+    end
+
+    MCU <-->|SPI| TFT
+    MCU <-->|SPI| TOUCH
+    BTN -->|ADC - A0| MCU
+    MCU <-->|I2C| RTC
+    MCU <-->|UART| MP3
+    MP3 --> AUDIO
+
+    subgraph FW["Firmware Architecture - C++"]
+        APP["Application Controller<br/>AppState / Navigation"]
+
+        subgraph SCREENS["Application Screens"]
+            HOME["HomeScreen"]
+            BIBLE["BibleScreen"]
+            MUSIC["MusicScreen"]
+            PAINT["PaintScreen"]
+        end
+
+        subgraph MANAGERS["System Managers"]
+            DISPLAYM["DisplayManager"]
+            BUTTONM["ButtonManager"]
+            RTCM["RTCManager"]
+            BIBLEM["BibleManager"]
+            MUSICM["MusicManager"]
+            PAINTM["PaintManager"]
+        end
+
+        APP --> HOME
+        APP --> BIBLE
+        APP --> MUSIC
+        APP --> PAINT
+
+        HOME --> DISPLAYM
+        HOME --> RTCM
+        HOME --> BIBLEM
+        BIBLE --> BIBLEM
+        MUSIC --> MUSICM
+        PAINT --> PAINTM
+
+        APP --> BUTTONM
+        APP --> DISPLAYM
+    end
+
+    subgraph STORAGE["Internal Flash Storage"]
+        FS["LittleFS"]
+        BOOKS["Bible Text Files"]
+        VERSES["365 Daily Verses"]
+        FS --> BOOKS
+        FS --> VERSES
+    end
+
+    MCU -.-> APP
+    DISPLAYM -.-> TFT
+    BUTTONM -.-> BTN
+    RTCM -.-> RTC
+    MUSICM -.-> MP3
+    BIBLEM --> FS
+
+    classDef controller fill:#245b86,color:#fff,stroke:#153a57
+    classDef hardware fill:#dceaf6,color:#183b5c,stroke:#6594bb
+    classDef screen fill:#e4f2e9,color:#235d3d,stroke:#75ab89
+    classDef manager fill:#f3eafb,color:#603c80,stroke:#b99bd9
+    classDef storage fill:#fbebcf,color:#795015,stroke:#cda35d
+
+    class MCU,APP controller
+    class TFT,TOUCH,BTN,RTC,MP3,AUDIO hardware
+    class HOME,BIBLE,MUSIC,PAINT screen
+    class DISPLAYM,BUTTONM,RTCM,BIBLEM,MUSICM,PAINTM manager
+    class FS,BOOKS,VERSES storage
+```
 
 ## Firmware Architecture
 
